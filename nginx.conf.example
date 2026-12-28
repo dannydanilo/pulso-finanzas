@@ -1,0 +1,39 @@
+# Ejemplo de configuración Nginx para Pulso en dominio propio
+server {
+    listen 80;
+    server_name finanzas.tudominio.com;
+    root /var/www/pulso;
+    index index.php;
+
+    charset utf-8;
+    client_max_body_size 10M;
+
+    # Bloquear acceso directo a directorios internos y archivos sensibles
+    location ~* ^/(app|config|database|storage)/ {
+        deny all;
+        return 403;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+
+    # Front controller
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    }
+
+    location ~* \.(css|js|svg|png|jpg|jpeg|webp|woff2)$ {
+        expires 7d;
+        add_header Cache-Control "public, immutable";
+    }
+}
